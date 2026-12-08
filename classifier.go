@@ -68,7 +68,7 @@ func (c *naiveBayes) classify(content []byte, candidates map[string]float64) []s
 }
 
 func sortLanguagesByScore(scoredLangs []*scoredLanguage) []string {
-	sort.Stable(byScore(scoredLangs))
+	sort.Stable(byScoreAndLang(scoredLangs))
 	sortedLanguages := make([]string, 0, len(scoredLangs))
 	for _, scoredLang := range scoredLangs {
 		sortedLanguages = append(sortedLanguages, scoredLang.language)
@@ -104,8 +104,15 @@ func (c *naiveBayes) tokenProbability(token, language string) float64 {
 	return tokenProb
 }
 
-type byScore []*scoredLanguage
+// byScoreAndLang orders by descending score. Languages with equal scores are
+// ordered by name, so the result does not depend on map iteration order.
+type byScoreAndLang []*scoredLanguage
 
-func (b byScore) Len() int           { return len(b) }
-func (b byScore) Swap(i, j int)      { b[i], b[j] = b[j], b[i] }
-func (b byScore) Less(i, j int) bool { return b[j].score < b[i].score }
+func (b byScoreAndLang) Len() int      { return len(b) }
+func (b byScoreAndLang) Swap(i, j int) { b[i], b[j] = b[j], b[i] }
+func (b byScoreAndLang) Less(i, j int) bool {
+	if b[i].score == b[j].score {
+		return b[i].language < b[j].language
+	}
+	return b[j].score < b[i].score
+}
